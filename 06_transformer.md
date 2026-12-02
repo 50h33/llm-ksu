@@ -978,7 +978,7 @@ m_i = MLP(output_i)
 $$
 
 $$
-= W_2 \times ReLU(W_1 \times output_i + b_i) + b_2
+= W_2 \times ReLU(W_1 \times output_i + b_1) + b_2
 $$
 
 FF 네트워크가 어텐션 결과를 처리함.
@@ -1131,7 +1131,7 @@ $$
 
 $$
 output = Y[output_1; \ldots; output_h], \quad
-Y \in \mathbb{R}^{d\times\frac{d}{h}}
+Y \in \mathbb{R}^{d\times d}
 $$
 
 - `h`: 어텐션 head의 개수

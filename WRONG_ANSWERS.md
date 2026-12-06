@@ -223,3 +223,43 @@ y = y + [PAD_ID] * padding
 **상태**: 복습 문제("i want korean food", MAX_LEN 7) 재풀이(2026-12-02)에서 정답. 보완 완료.
 
 </details>
+
+## HW5-02 causal mask에서 한 위치가 참조할 수 있는 단어 (06_hw5.ipynb)
+
+**문제**: 입력 문장은 `<bos> i would like korean`(토큰 5개, `<pad>` 없음)이다. causal mask는 `torch.triu(..., diagonal=1)`로 만들고 `masked_fill`로 음의 무한대를 채운다. `like` 위치에서 참조할 수 있는 단어를 모두 쓰라.
+
+<details>
+<summary>내 답변과 정답, 해설</summary>
+
+**내 답변 (2026-12-06)**: 모르겠어 (같은 문제의 (1) 정확히 0인 칸 수는 10개로 정답)
+
+**정답**: `<bos>`, `i`, `would`, `like`
+
+**해설**: `like`는 번호 3이라 넷째 행이다. 마스크 넷째 행은 [F, F, F, F, T]이고 False 칸만 볼 수 있다. `diagonal=1`이라 대각선(자기 자신)은 막히지 않는다. 즉 문장 맨 앞부터 자기 자신까지 보고, 뒤에 오는 단어만 못 본다.
+
+**상태**: 복습 문제(`<bos> can you find a chinese`, `find` 위치) 재풀이(2026-12-06)에서 `<bos>`, `can`, `you`, `find`로 정답. 보완 완료.
+
+</details>
+
+## C1-01 위치 임베딩 forward 코드 작성 (단원 1 누적 복습)
+
+**문제**: `__init__`에 단어 표 `self.token_embedding`, 위치 표 `self.position_embedding`이 있다. `forward(self, x)`에서 `x`는 `[batch, seq_len]` 단어 번호 텐서다. 위치 번호 `positions`를 `[1, seq_len]` 모양으로 `x`와 같은 장치에 만들고, 단어 벡터와 위치 벡터를 더한 `h`를 구하는 코드를 쓰라.
+
+<details>
+<summary>내 답변과 정답, 해설</summary>
+
+**내 답변 (2026-12-06)**: 모르겠어
+
+**정답**
+
+```python
+batch_size, seq_len = x.shape
+positions = torch.arange(seq_len, device=x.device).unsqueeze(0)
+h = self.token_embedding(x) + self.position_embedding(positions)
+```
+
+**해설**: 단어 벡터는 `x`를 표에 넣으면 되지만 위치 번호는 직접 만들어야 한다. 길이(`x.shape`) → 번호(`torch.arange`, 장치는 `x.device`) → 모양 `[1, seq_len]`(`unsqueeze(0)`) → 더하기(브로드캐스팅) 순서. 처음 해 보는 코드 작성 문제라 시작점을 찾지 못한 것으로 보인다.
+
+**상태**: 복습 문제(이름을 바꾼 빈칸 채우기) 재풀이(2026-12-06)에서 shape, arange, unsqueeze, pos로 정답. 빈칸 수준은 보완 완료, 통째로 쓰기는 누적 복습 때 다시 확인.
+
+</details>

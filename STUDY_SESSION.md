@@ -1,82 +1,70 @@
-# 어텐션 가중치 뽑아내기
+# 마스크 코드 직접 써 보기
 
 ## 맥락
 
-입력과 정답 만들기 복습 문제는 정답이었어요. `<pad>` 2개로 길이 7을 정확히 맞췄어요.\
-이번에는 과제 노트북 `06_hw5.ipynb`의 핵심인 어텐션 가중치를 뽑아내는 코드예요.\
-어텐션 가중치는 softmax를 거친 뒤의 값으로, 각 단어가 다른 단어를 얼마나 보는지를 나타내요.
-
-## 과제 코드
-
-과제는 수업의 `AttentionLanguageModel`을 조금 고쳐서 가중치를 밖으로 꺼내요.
-
-```python
-return logits, attention_weights
-```
-
-`forward`의 마지막 줄이에요. 원래는 `logits`만 돌려줬는데, 어텐션 가중치도 함께 돌려주도록 고쳤어요.\
-그래서 모델을 호출하면 반환값이 두 개예요.
+위치 임베딩 빈칸 문제는 네 개 모두 정답이었어요.\
+어텐션과 Transformer 단원 누적 복습에서 이번에는 마스크 코드를 써 봐요.\
+마스크는 어텐션 점수에서 보면 안 되는 칸을 가리는 장치예요. 수업 코드에는 두 종류가 있어요.\
+미래 단어를 가리는 causal mask와, 길이를 맞추려고 붙인 `<pad>`를 가리는 padding mask예요.
 
 ---
 
 ```python
-sentence = "<bos> i want chinese"
-tokens = sentence.split()
-input_ids = [word_to_id[word] for word in tokens]
+causal_mask = torch.triu(torch.ones(seq_len, seq_len, device=x.device, dtype=torch.bool), diagonal=1)
+scores = scores.masked_fill(causal_mask, float('-inf'))
 ```
 
-문장을 띄어쓰기로 나눠 토큰 4개를 만들고, 각 토큰을 번호로 바꿔요. 결과는 번호 4개짜리 리스트예요.
+`torch.ones(seq_len, seq_len, dtype=torch.bool)`은 전부 True인 정사각 행렬이에요.\
+`torch.triu(..., diagonal=1)`은 대각선 바로 위부터 오른쪽 위만 남기고 나머지를 False로 바꿔요.\
+`masked_fill(마스크, 값)`은 마스크가 True인 칸을 그 값으로 채운 새 텐서를 돌려줘요.\
+변수 이름은 인과라는 뜻의 causal이에요. 철자가 비슷한 casual(평상시의)과 헷갈리지 않게 조심해요.
+
+`scores`는 `[batch, seq_len, seq_len]`, 마스크는 `[seq_len, seq_len]`이에요.\
+마스크가 배치 크기만큼 자동으로 늘어나서 모든 문장에 같은 마스크가 적용돼요.
 
 ---
 
 ```python
-x = torch.tensor(input_ids, dtype=torch.long, device=device).unsqueeze(0)
+padding_mask = (x == PAD_ID).unsqueeze(1)
+scores = scores.masked_fill(padding_mask, float('-inf'))
 ```
 
-리스트를 텐서로 바꾸면 shape이 `[4]`예요. 모델은 `[batch, seq_len]` 모양의 입력을 받아요.\
-그래서 `unsqueeze(0)`으로 맨 앞에 배치 차원을 붙여 `[1, 4]`로 만들어요.
+`x == PAD_ID`는 `x`의 칸마다 `<pad>`인지 비교해서 True, False를 담은 `[batch, seq_len]`을 만들어요.\
+`unsqueeze(1)`로 가운데에 차원을 붙여 `[batch, 1, seq_len]`으로 만들어요.\
+가운데 1은 query 행 개수만큼 늘어나요. 그래서 모든 행에서 `<pad>` 열이 가려져요.\
+즉 어떤 단어도 `<pad>`를 참조하지 못하게 돼요.
 
 ---
 
 ```python
-attention_model.eval()
-with torch.no_grad():
-    logits, attention_weights = attention_model(x)
+attention_weights = F.softmax(scores, dim=-1)
 ```
 
-`eval()`은 모델을 평가 모드로 바꿔요. `torch.no_grad()`는 이 안에서 그래디언트를 계산하지 않게 해요.\
-학습이 아니라 결과만 볼 때 쓰는 조합이에요. 반환값 두 개를 변수 두 개로 받아요.
+두 마스크를 모두 적용한 뒤 마지막 차원(key 방향, 한 행)으로 softmax를 해요.\
+음의 무한대 칸은 가중치가 정확히 0이 돼요.
 
 ---
 
 ## 예시 문제
 
-아래 코드에서 `input_ids`는 번호 4개짜리 리스트예요. 어휘 수는 33이에요.\
-`x`, `logits`, `attention_weights`의 shape을 구하세요.
-
-```python
-x = torch.tensor(input_ids, dtype=torch.long, device=device).unsqueeze(0)
-logits, attention_weights = attention_model(x)
-```
+배치 1, 문장 길이 3이고 `x = [[5, 7, 0]]`, `PAD_ID = 0`이에요.\
+`padding_mask = (x == PAD_ID).unsqueeze(1)`의 값과 shape을 구하세요.
 
 ### 풀이
 
-$$
-\begin{aligned}
-\texttt{x} &: [1,\ 4] \quad (\text{문장 1개, 토큰 4개}) \\
-\texttt{logits} &: [1,\ 4,\ 33] \quad (\text{토큰마다 어휘 33개의 점수}) \\
-\texttt{attention\_weights} &: [1,\ 4,\ 4] \quad (\text{문장 1개, query 위치 4개, key 위치 4개})
-\end{aligned}
-$$
-
-`logits`의 33은 문장 길이가 아니라 어휘 수예요.
+1. `x == 0` → `[[False, False, True]]`, shape `[1, 3]`
+2. `unsqueeze(1)` → `[[[False, False, True]]]`, shape `[1, 1, 3]`
+3. 3×3 점수 행렬의 세 행 모두에 적용돼서 셋째 열(`<pad>`)이 가려져요.
 
 ## 문제
 
-아래 코드에서 `input_ids`는 번호 6개짜리 리스트예요. 어휘 수는 50이에요.\
-`x`, `logits`, `attention_weights`의 shape을 쓰세요.
+빈칸 (a)~(e)를 채우세요. 그리고 (f)에 답하세요.
 
 ```python
-x = torch.tensor(input_ids, dtype=torch.long, device=device).unsqueeze(0)
-logits, attention_weights = attention_model(x)
+causal_mask = torch.__(a)__(torch.ones(seq_len, seq_len, device=x.device, dtype=torch.bool), diagonal=__(b)__)
+scores = scores.__(c)__(causal_mask, float('-inf'))
+padding_mask = (x __(d)__ PAD_ID).unsqueeze(__(e)__)
+scores = scores.masked_fill(padding_mask, float('-inf'))
 ```
+
+(f) 배치 크기 2, 문장 길이 5일 때 `padding_mask`의 shape

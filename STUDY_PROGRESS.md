@@ -1,6 +1,6 @@
 # 기말고사 공부 진도
 
-## 최신 상태 (2026-12-02)
+## 최신 상태 (2026-12-06)
 
 - 시험 범위(사용자 전달): LSTM 이후부터 끝까지. 즉 `06_transformer.md` 477행 `# 어텐션(Attention)`부터 10주차 자료(`10_LLM.pdf`, `10_LLM_RAG.pdf`)까지. 10주차는 2026-12-02 추가됨.
 - 시험 형식(2026-12-02 사용자 전달): 주관식 단답형, 계산기 사용 불가, 코드 작성 문제와 코드 해석 문제 출제. 날짜와 오픈북 여부는 미확인.
@@ -9,15 +9,15 @@
 - 자료에 남은 출제 단서
   - `06_transformer.md` 750행: "시험에는 그림 넣기가 어려우므로 수식 공부하기" (셀프 어텐션 블록).
   - `08_09_llm.md` 313행: LoRA 적용 위치 부분에서 교수님이 시험 얘기를 하심.
-- 현재 위치: 단원 1 `06_hw5.ipynb` 진행. (1) 입력과 정답 만들기: 첫 문제는 pad 개수 오답, 복습 문제 정답. (2) 어텐션 가중치 추출(return logits, attention_weights, unsqueeze(0), eval()과 torch.no_grad(), shape) 설명 후 문제 하나(토큰 6개, 어휘 50 → x [1,6], logits [1,6,50], attention_weights [1,6,6]) 출제, 답변 대기. 다음 조각: (3) 가중치 행렬 해석(오른쪽 위 0, chinese 행, 실제 출력 행렬) (4) 학습 루프(CrossEntropyLoss(ignore_index=PAD_ID), reshape(-1, vocab_size), logits, _ = model(x)). 그 뒤 단원 1 누적 복습(코드 작성 보충: 위치 임베딩, causal mask와 padding mask, Q, K, V 계산, causal_mask 철자). 글 형식: 한 줄에 한 문장(줄 끝 백슬래시), 한 줄 70자 안팎, 코드와 설명 쌍 사이 구분선, 기호 읽는 법은 적지 않음.
+- 현재 위치: 단원 1 `06_hw5.ipynb` 진행. (1) 입력과 정답 만들기: 첫 문제는 pad 개수 오답, 복습 문제 정답. (2) 어텐션 가중치 추출(return logits, attention_weights, unsqueeze(0), eval()과 torch.no_grad(), shape) 설명 후 문제(토큰 6개, 어휘 50 → x [1,6], logits [1,6,50], attention_weights [1,6,6]) 전부 정답(2026-12-06). (3) 가중치 행렬 해석(실제 출력 행렬, 오른쪽 위 정확히 0, 대각선 허용, chinese 행, 0.00과 정확한 0 구분) 설명 후 문제 하나(`<bos> i would like korean` 5토큰: 정확히 0인 칸 10개, like는 <bos>, i, would, like 참조) 출제. (1) 정답, (2) 모르겠음(`WRONG_ANSWERS.md` HW5-02). 풀이 제공 후 복습 문제(`<bos> can you find a chinese` 6토큰, find 위치 → <bos>, can, you, find) 정답. (4) 학습 루프(CrossEntropyLoss(ignore_index=PAD_ID), logits, _ = model(x), reshape(-1, vocab_size), zero_grad/backward/step) 설명 후 문제 하나(배치 4, MAX_LEN 10, 어휘 50, y 안 pad 7개 → [40, 50], [40], 33개) 전부 정답(y를 40으로 씀, shape 표기 [40] 안내). hw5 완료. 단원 1 누적 복습(코드 작성 보충) 시작: (a) 위치 임베딩 코드 설명 후 문제(forward에서 positions [1, seq_len]과 h 계산 코드 작성) 모르겠음(`WRONG_ANSWERS.md` C1-01). 단계별 풀이 후 복습 문제(tok_emb, pos_emb, input_ids로 이름 바꾼 빈칸 (a) shape (b) arange (c) unsqueeze (d) pos) 정답. (b) causal mask와 padding mask 코드(causal 철자, [batch, 1, seq_len] 브로드캐스팅) 설명 후 빈칸 문제((a) triu (b) 1 (c) masked_fill (d) == (e) 1 (f) [2, 1, 5]) 출제, 답변 대기. 코드 작성은 빈칸 채우기로 시작해서 점점 통째로 쓰는 쪽으로 올린다. 남은 조각: (c) Q, K, V와 점수, softmax, context 코드. 글 형식: 한 줄에 한 문장(줄 끝 백슬래시), 한 줄 70자 안팎, 코드와 설명 쌍 사이 구분선, 기호 읽는 법은 적지 않음.
 - 설명과 문제는 `STUDY_SESSION.md`에 작성(VS Code 미리보기). 글 형식은 `AGENTS.md`의 작성 표현 원칙을 그대로 따른다.
 
 ## 다음 세션 재개 방법
 
 1. `AGENTS.md`의 작성 표현 원칙을 먼저 읽는다. 2026-12-02에 사용자가 글 형식을 여러 번 고쳐 달라고 해서 세부 규칙이 많다.
-2. `STUDY_SESSION.md`에 답변 대기 중인 문제가 그대로 있다. 주제는 과제 노트북 `06_hw5.ipynb`의 어텐션 가중치 추출이고, 문제는 "`input_ids`가 번호 6개, 어휘 수 50일 때 `x`, `logits`, `attention_weights`의 shape"이다. 정답은 `[1, 6]`, `[1, 6, 50]`, `[1, 6, 6]`.
+2. `STUDY_SESSION.md`에 답변 대기 중인 문제가 그대로 있다. 주제는 과제 노트북 `06_hw5.ipynb`의 가중치 행렬 해석이고, 대기 중인 것은 마스크 코드 빈칸 문제다. 정답은 (a) triu (b) 1 (c) masked_fill (d) == (e) 1 (f) [2, 1, 5].
 3. 새 세션을 시작하면 사용자에게 이 파일을 미리보기로 열어 문제를 풀어 달라고 짧게 안내하고, 답을 받아 채점한 뒤 다음 조각으로 넘어간다. 파일을 새로 쓰지 않아도 된다.
-4. 그다음 순서: hw5 (3) 가중치 행렬 해석 → hw5 (4) 학습 루프 → 단원 1 누적 복습(코드 작성 보충) → 단원 2 `07_llm.md`, `07_prellm.ipynb`.
+4. 그다음 순서: 단원 1 누적 복습 남은 코드 작성 조각(mask, Q K V 계산) → 단원 2 `07_llm.md`, `07_prellm.ipynb`.
 5. 작업 환경 메모: 이 PC의 Python에는 numpy, torch가 없다. PDF를 읽을 때 쓴 PyMuPDF는 세션 임시 폴더에 설치했으므로, 10주차 PDF를 읽을 때 새 세션의 임시 폴더에 `pip install --target`으로 다시 설치한다. 기록 파일을 Python으로 고칠 때는 LaTeX 명령과 줄 끝 줄바꿈 표시에 들어 있는 백슬래시가 깨지지 않게 스크립트를 파일로 저장해 raw 문자열로 쓰거나 Edit 도구를 쓴다. heredoc 안의 일반 문자열에 넣으면 제어 문자로 바뀐다.
 
 ## 전체 지도

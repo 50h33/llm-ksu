@@ -527,7 +527,7 @@ $$
 
 ## - BERT -
 
-트랜스포머의 양방향 인코더 표현(Bidirectional Encoder Representation from Transformers)
+트랜스포머의 양방향 인코더 표현(Bidirectional Encoder Representations from Transformers)
 
 ---
 
